@@ -73,7 +73,7 @@ def test_quotas_rules_fromJson_energyAware():
     }
 
     quotas_rules = Quotas.quotas_rules_fromJson(quotas_rules_json, 100)
-    print(quotas_rules)
+    # print(quotas_rules)
 
     assert ("*", "*", "*", "john") in quotas_rules and (
         "*",
@@ -136,7 +136,8 @@ def test_quotas_energy_field_alone_does_not_block():
 # Loading the rules (file and temporal calendar)
 
 
-def test_quotas_file_with_energy_field():
+def test_quotas_file_energy_field_refused_without_calendar():
+    """No period in the "quotas" section: an energy budget is refused."""
     _, quotas_file_name = mkstemp()
     config["QUOTAS_CONF_FILE"] = quotas_file_name
     with open(quotas_file_name, "w", encoding="utf-8") as quotas_fd:
@@ -144,13 +145,31 @@ def test_quotas_file_with_energy_field():
             '{"quotas": {"*,*,*,toto": [1,-1,-1,50],"*,*,*,john": [150,-1,-1]}}'
         )
 
+    with pytest.raises(SystemExit) as exit_info:
+        Quotas.enable(config)
+
+    assert exit_info.value.code == 1
+    assert Quotas.default_rules == {}
+
+
+def test_quotas_file_with_energy_field_in_temporal_rules():
+    _, quotas_file_name = mkstemp()
+    config["QUOTAS_CONF_FILE"] = quotas_file_name
+    config["QUOTAS_PERIOD"] = 7 * 86400
+    with open(quotas_file_name, "w", encoding="utf-8") as quotas_fd:
+        quotas_fd.write(
+            '{"periodical": [["* * * *", "quotas_all", "all the time"]],'
+            '"quotas_all": {"*,*,*,toto": [1,-1,-1,50]},'
+            '"quotas": {"*,*,*,john": [150,-1,-1]}}'
+        )
+
     Quotas.enable(config)
 
-    assert Quotas.default_rules[("*", "*", "*", "toto")] == [1, -1, -3600, 50]
+    all_rules = Quotas.calendar.quotas_rules_list[
+        Quotas.calendar.quotas_rules2id["quotas_all"]
+    ]
+    assert all_rules[("*", "*", "*", "toto")] == [1, -1, -3600, 50]
     assert Quotas.default_rules[("*", "*", "*", "john")] == [150, -1, -3600]
-
-    job = schedule_one_job(user="toto", nb_nodes=2)
-    assert job.res_set == ProcSet()
 
 
 def test_calendar_with_energy_field():

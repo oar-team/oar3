@@ -863,6 +863,7 @@ class Quotas(object):
                 ["2020-03-16 19:30", "2020-05-10 8:30", "quotas_holiday", "confinement"]
             ],
             "quotas_workday": {
+                "*,*,*,*": [-1,-1,-1,2880000000],
                 "*,*,*,john": [100,-1,-1],
                 "*,projA,*,*": [200,-1,-1]
             },
@@ -887,6 +888,14 @@ class Quotas(object):
             if ("periodical" in json_quotas) or ("oneshot" in json_quotas):
                 cls.calendar = Calendar(json_quotas, config)
             if "quotas" in json_quotas:
+                # rules of "quotas" have no period: an energy budget is refused there
+                for key, rule in json_quotas["quotas"].items():
+                    if len(rule) > 3:
+                        logger.error(
+                            "Energy budget without period, valid only in the rules "
+                            'of "periodical" or "oneshot": {}: {}'.format(key, rule)
+                        )
+                        exit(1)
                 cls.default_rules = cls.quotas_rules_fromJson(
                     json_quotas["quotas"], all_value
                 )
