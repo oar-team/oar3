@@ -425,11 +425,16 @@ class Quotas(object):
 
         Syntax is like:
 
-        quotas[queue, project, job_type, user] = [int, int, float];
-                                                   |    |     |
-                  maximum used resources ----------+    |     |
-                  maximum number of running jobs -------+     |
-                  maximum resources times (hours) ------------+
+        quotas[queue, project, job_type, user] = [int, int, float, int];
+                                                   |    |     |      |
+                  maximum used resources ----------+    |     |      |
+                  maximum number of running jobs -------+     |      |
+                  maximum resources times (hours) ------------+      |
+                  energy budget of the period (optional) ------------+
+
+        The energy budget applies to a whole period of the temporal quotas
+        (calendar), it is not an "at a time" limit: Quotas.check ignores it,
+        it is checked by the energy budget plugin.
 
 
 
@@ -709,7 +714,8 @@ class Quotas(object):
         # print("on en est la", self.rule_tree, self.rules, rule, complete_key, rl_quotas)
 
         if rule and complete_key in self.counters:
-            rl_nb_resources, rl_nb_jobs, rl_resources_time = rule
+            # the energy budget (optional 4th value) is checked by the energy budget plugin
+            rl_nb_resources, rl_nb_jobs, rl_resources_time = rule[:3]
             (key_queue, key_project, key_job_type, key_user) = complete_key
 
             count = self.counters[key_queue, key_project, key_job_type, key_user]
@@ -815,11 +821,16 @@ class Quotas(object):
 
         rules = {}
         for k, v in json_quotas_rules.items():
-            rules[tuple(k.split(","))] = [
+            rule = [
                 alphanum_to_int(v[0]),
                 alphanum_to_int(v[1]),
                 int(3600 * alphanum_to_int(v[2])),
             ]
+            # optional energy budget, in Joule
+            # TODO: "ALL" has no meaning yet for the energy
+            if len(v) > 3:
+                rule.append(alphanum_to_int(v[3]))
+            rules[tuple(k.split(","))] = rule
         return rules
 
     @classmethod
