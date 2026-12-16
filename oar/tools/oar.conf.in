@@ -575,6 +575,27 @@ ENERGY_SAVING_INTERNAL="no"
 
 ################################################################################
 
+###########################################################################
+# ENERGY BUDGET                                                           #
+# Energy budget of the platform over the periods of the temporal quotas   #
+# (4th value of the quotas rules, in Joule). It is checked by the energy  #
+# budget plugin of oar3-plugins, that keeps its data in Redis.            #
+###############################################################################
+#
+# Redis server used by the energy budget plugin and the probe subscriber
+#ENERGY_BUDGET_REDIS_HOSTNAME="localhost"
+#ENERGY_BUDGET_REDIS_PORT="6379"
+
+# Prefix of all the Redis keys of the energy budget
+#ENERGY_BUDGET_REDIS_PREFIX="oar:energy:"
+
+# How long (in seconds) the energy data are kept in Redis.
+# Must be at least the longest period of the temporal quotas with an energy budget.
+# Default is one week
+#ENERGY_BUDGET_RETENTION="604800"
+
+################################################################################
+
 ##############################
 # Suspend/Resume job feature #
 ###############################################################################
