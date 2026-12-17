@@ -594,6 +594,21 @@ ENERGY_SAVING_INTERNAL="no"
 # Default is one week
 #ENERGY_BUDGET_RETENTION="604800"
 
+# Remove the energy data older than ENERGY_BUDGET_RETENTION ("yes"), or keep
+# everything ("no")
+#ENERGY_BUDGET_TRIM="no"
+
+# Power of a host, in Watt, used to estimate the energy where there is no
+# measure: the busy cores of a host count at its max power, the free ones at
+# its idle power
+#ENERGY_BUDGET_POWER_IDLE="150"
+#ENERGY_BUDGET_POWER_MAX="400"
+
+# JSON file with the power of some hosts : {"node-1": {"idle": 120, "max": 350}}
+# The hosts not in the file get the values above. If the file cannot be read,
+# an error is logged and the scheduling goes on with the values above.
+#ENERGY_BUDGET_POWER_FILE=""
+
 ################################################################################
 
 ##############################
