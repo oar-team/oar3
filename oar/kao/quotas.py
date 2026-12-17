@@ -267,14 +267,18 @@ class Calendar(object):
                 + self.periodicals[self.ordered_periodical_ids[i]][1]
                 - 1
             )
-            if (t_periodicals_begin >= t) and (t <= t_periodicals_end):
+            if t_periodicals_begin <= t <= t_periodicals_end:
                 break
 
         # get rules_id and compute remaining_duration
         self.op_index = i
         index = self.ordered_periodical_ids[self.op_index]
         rules_id = self.periodicals[index][2]
-        remaining_duration = self.periodicals[index][1] - (t_epoch - period_origin)
+        remaining_duration = (
+            self.periodicals[index][0]
+            + self.periodicals[index][1]
+            - (t_epoch - period_origin)
+        )
 
         return (rules_id, remaining_duration)
 
