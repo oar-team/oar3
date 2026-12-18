@@ -296,6 +296,26 @@ class Calendar(object):
 
         return (rules_id, remaining_duration)
 
+    def period_at(self, t_epoch):
+        """Rules set of the period (calendar entry) that contains t_epoch, with
+        the begin and the end of this period, in epoch"""
+        rules_id, remaining_duration = self.periodical_rules_at(t_epoch)
+        index = self.ordered_periodical_ids[self.op_index]
+        # period_end is set by periodical_rules_at
+        period_origin = self.period_end - self.quotas_period
+        begin = period_origin + self.periodicals[index][0]
+        end = t_epoch + remaining_duration
+
+        # a oneshot replaces the periodical rules during its own period
+        for o_begin, o_end, o_rules_id, *_ in self.oneshots.values():
+            if o_begin <= t_epoch <= o_end:
+                return (o_rules_id, o_begin, o_end)
+            if t_epoch < o_begin < end:
+                end = o_begin
+            if begin < o_end < t_epoch:
+                begin = o_end
+        return (rules_id, begin, end)
+
     def next_rules(self, t_epoch):
         # TODO take into account oneshot case
         if t_epoch >= self.period_end:

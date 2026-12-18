@@ -205,6 +205,49 @@ def test_calendar_rules_at_2(oar_conf):
     assert remaining_period == 129600
 
 
+def test_calendar_rules_at_middle_of_week(oar_conf):
+    """Tuesday 10:00 is in the workday period, which ends at 19:00"""
+    config = oar_conf
+    config["QUOTAS_PERIOD"] = 3 * 7 * 86400  # 3 weeks
+    calendar = Calendar(rules_example_full, config)
+    t = period_weekstart() + 86400 + 10 * 3600
+
+    quotas_rules_id, remaining_period = calendar.rules_at(t)
+
+    assert calendar.quotas_id2rules[quotas_rules_id] == "quotas_workday"
+    assert remaining_period == 9 * 3600
+
+
+def test_calendar_period_at(oar_conf):
+    """Two following periods with the same rules set are two periods"""
+    config = oar_conf
+    config["QUOTAS_PERIOD"] = 3 * 7 * 86400  # 3 weeks
+    calendar = Calendar(rules_example_full, config)
+    tw = period_weekstart()
+
+    # Tuesday 20:00 and Wednesday 03:00
+    tuesday_night = calendar.period_at(tw + 86400 + 20 * 3600)
+    wednesday_night = calendar.period_at(tw + 2 * 86400 + 3 * 3600)
+
+    night_id = calendar.quotas_rules2id["quotas_night"]
+    assert tuesday_night == (night_id, tw + 86400 + 19 * 3600, tw + 2 * 86400)
+    assert wednesday_night == (night_id, tw + 2 * 86400, tw + 2 * 86400 + 8 * 3600)
+
+
+def test_calendar_period_at_oneshot(oar_conf):
+    config = oar_conf
+    config["QUOTAS_PERIOD"] = 3 * 7 * 86400  # 3 weeks
+    (example_w_oneshot, t, tw, t0, t1) = add_oneshot_to_simple_example()
+    calendar = Calendar(example_w_oneshot, config)
+
+    # in the oneshot (Monday 12:00 - Thursday 00:00)
+    assert calendar.period_at(t) == (2, t0, t1)
+    # the periodical period (Monday - Wednesday) ends where the oneshot begins
+    assert calendar.period_at(tw + 3600) == (0, tw, t0)
+    # the next periodical period (Thursday - Sunday) is after the oneshot
+    assert calendar.period_at(t1 + 3600) == (1, t1, tw + 7 * 86400)
+
+
 def test_calendar_simple_slotSet_1(oar_conf):
     config = oar_conf
     config["QUOTAS_PERIOD"] = 3 * 7 * 86400  # 3 weeks
