@@ -235,6 +235,15 @@ def test_16_default_resource_property(minimal_db_initialization, setup_config):
     )
 
 
+def test_17_energy_budget(minimal_db_initialization, setup_config):
+    config, _ = setup_config
+    job_parameters = default_job_parameters(config, types=["besteffort"])
+    apply_admission_rules(
+        minimal_db_initialization, config, job_parameters, r"^OFF_17.*"
+    )
+    assert job_parameters.types == ["besteffort", "assign=energy_budget"]
+
+
 def test_20_job_properties_cputype(minimal_db_initialization, setup_config):
     config, _ = setup_config
     job_parameters = default_job_parameters(
